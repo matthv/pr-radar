@@ -1537,6 +1537,7 @@ the time. Each theme is a folder in [`public/themes/`](public/themes/README.md).
 | `starwars` 🌌 | May 4–6 | A lightsaber by the title, a starfield, the Death Star in a corner, R2-D2 rolling in and out at the bottom left, a TIE fighter crossing now and then |
 | `startrek` 🖖 | September 8–10 | The Starfleet delta by the title, an LCARS bar under the header, a starfield, a nebula in a corner, a crew member beaming in and out at the bottom left, the Enterprise jumping to warp now and then |
 | `masseffect` 🌠 | November 6 to 7 (N7 Day) | The N7 mark by the title, the N7 stripe under the header, a starfield, a mass relay in a corner, an omni-tool lighting up at the bottom left, the Normandy crossing now and then |
+| `christmas` 🎄 | December 1–31 | A garland under the header, falling snow, snow piling up on the cards and the header's buttons that falls off when you hover them, a pine forest in the background, a snowman at the bottom left with gifts at his feet, a gift on each card ready to merge; the sleigh crosses the sky first thing when something is on your plate, and drops a gift on a card that became ready while the page was open; now and then the sleigh comes back (more often while your plate is full), an elf shovels a card's snow off, the snowman throws a snowball onto a card, or a gust blows some snow away |
 | `halloween` 🎃 | October 26–31 | A pumpkin, ghosts, a spider on its web, lightning |
 
 - **Pick one** from the theme button in the header: every theme is listed, plus **Auto** and
@@ -1545,7 +1546,8 @@ the time. Each theme is a folder in [`public/themes/`](public/themes/README.md).
   `PR_RADAR_THEME`, otherwise none. A season always wins over `PR_RADAR_THEME`.
 - **The board's own colours never change.** Indigo, amber, green and red keep saying what
   they say (see [Reading the colours](#reading-the-colours)); a theme only adds to the
-  header, the empty states and the background.
+  header, the empty states and the background, and at most lays something along a card's top
+  edge, like Christmas's snow, never over what the card says.
 - **Turn it off** by picking **None**; pick **Auto** to get the seasons back.
 - **Nothing moves** when the system asks for reduced motion, and nothing takes a click.
 - **To try one**, add `?theme=<name>` to the page's address, whatever the date.
