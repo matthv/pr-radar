@@ -62,6 +62,7 @@ Registers what CSS alone cannot draw:
   PRRadarTheme.register({
     front: () => '<svg class="my-corner">…</svg>',
     back: () => '<i class="my-star"></i>',
+    mount: ({ front, back }) => { /* follow the page while the theme is worn */ },
     ambient: ({ front, back }) => { /* play the event once */ },
     every: [15_000, 30_000],
   });
@@ -73,6 +74,9 @@ Registers what CSS alone cannot draw:
   seconds).
 - `back()`: HTML behind the cards, seen only in the gaps between them. Large decorations (a planet
   in a corner, a nebula) belong here.
+- `mount({ front, back })`: called each time the theme is put on, once both layers are drawn,
+  for what has to follow the page (snow lying on the cards). Anything it keeps running
+  checks that its layer is still connected, and stops when another theme replaced it.
 - `ambient({ front, back })`: called a few seconds after load, then every `every` milliseconds
   (a random delay within the range). It gets the two layers to draw into. Never called when the
   system asks for reduced motion.

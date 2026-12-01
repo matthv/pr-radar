@@ -71,4 +71,5 @@ section you need.
 ## Themes
 
 How to write one is in `public/themes/README.md`. A theme dresses the header, the empty states and
-the background; it never covers the cards, and nothing in it takes a click.
+the background; it never covers what a card says (snow along a card's top edge is the most), and
+nothing in it takes a click.

@@ -144,6 +144,7 @@ test('themes: each shipped theme.js registers hooks that draw', async () => {
     for (const hook of ['front', 'back']) {
       if (registered[hook]) assert.equal(typeof registered[hook](), 'string', `${name} ${hook}()`);
     }
+    if (registered.mount) assert.equal(typeof registered.mount, 'function', `${name} mount`);
     if (registered.ambient) {
       assert.equal(typeof registered.ambient, 'function', `${name} ambient`);
       assert.ok(Array.isArray(registered.every) && registered.every.length === 2, `${name} every`);

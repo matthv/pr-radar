@@ -1,0 +1,245 @@
+:root {
+  --bg-accent: radial-gradient(1100px 300px at 18% -12%, #dcebfb 0%, transparent 70%),
+               radial-gradient(900px 260px at 82% -16%, #e3f1ea 0%, transparent 70%);
+  --xm-pine: #2f6b55;
+  --xm-pine-deep: #1f4a3b;
+  --xm-candle: #f2b84b;
+  --xm-snow: #ffffff;
+  --xm-snow-shade: #b9c9e0;
+  --xm-snow-edge: rgba(84, 108, 150, .45);
+  --xm-flake: rgba(120, 150, 195, .55);
+  --xm-near: rgba(150, 175, 215, .5);
+  --xm-ground: #f4f8fd;
+  --xm-ground-shade: #d9e4f1;
+  --xm-ink: #2b3a55;
+  --xm-santa: #c8384e;
+  --xm-skin: #f3c9a8;
+  --xm-sack: #8a5a3c;
+  --xm-coal: #2a2f3a;
+  --xm-carrot: #ef8a3c;
+  --xm-elf: #2f7a55;
+  --xm-wire: #55625c;
+  --xm-gift-blue: #4f7fd0;
+}
+:root[data-theme="dark"] {
+  --bg-accent: radial-gradient(1100px 300px at 18% -12%, #13284a 0%, transparent 70%),
+               radial-gradient(900px 260px at 82% -16%, #10302a 0%, transparent 70%);
+  --xm-pine: #6cc39a;
+  --xm-pine-deep: #3f8f6c;
+  --xm-candle: #ffd27a;
+  --xm-snow: #eef4ff;
+  --xm-snow-shade: #9fb2cf;
+  --xm-snow-edge: rgba(10, 18, 36, .55);
+  --xm-flake: rgba(225, 235, 255, .7);
+  --xm-near: rgba(225, 235, 255, .45);
+  --xm-ground: #1d2a3f;
+  --xm-ground-shade: #16202f;
+  --xm-ink: #c4d2ea;
+  --xm-santa: #e2546a;
+  --xm-skin: #f1c6a3;
+  --xm-sack: #a87452;
+  --xm-coal: #1a1e27;
+  --xm-carrot: #ff9a4d;
+  --xm-elf: #3f9a6c;
+  --xm-wire: #8a9a92;
+  --xm-gift-blue: #6f9be6;
+}
+
+header { border-bottom-color: color-mix(in srgb, var(--xm-pine) 30%, var(--border)); }
+.logo, .brand em a:hover { color: var(--xm-pine); }
+.logo .blip { fill: var(--xm-candle); }
+#sweepGrad stop { stop-color: var(--xm-pine); }
+#sweepGrad stop:last-child { stop-color: var(--xm-pine-deep); }
+
+.brand > span::after {
+  content: ""; display: inline-block; width: 15px; height: 18px; margin-left: 7px; vertical-align: -3px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 36'%3E%3Cpath d='M15 6 6 18h4l-6 8h7l-5 6h18l-5-6h7l-6-8h4z' fill='%233f8f6c'/%3E%3Crect x='13' y='31' width='4' height='5' fill='%237a5a44'/%3E%3Cpath d='M15 0l1.6 3.4 3.7.4-2.8 2.5.8 3.6L15 8.1l-3.3 1.8.8-3.6-2.8-2.5 3.7-.4z' fill='%23f2b84b'/%3E%3Ccircle cx='12' cy='20' r='1.4' fill='%23ffd27a'/%3E%3Ccircle cx='18.5' cy='25' r='1.4' fill='%23ffd27a'/%3E%3Ccircle cx='16' cy='14.5' r='1.2' fill='%23ffd27a'/%3E%3C/svg%3E");
+  transform-origin: 50% 100%;
+}
+
+/* A garland draped under the header, its bulbs lit in two alternating sets. */
+header::after, header::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 3px); height: 26px; pointer-events: none;
+  background-repeat: repeat-x; background-size: 140px 26px;
+}
+header::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 26'%3E%3Cpath d='M0 3Q70 20 140 3' fill='none' stroke='%2355625c' stroke-width='1.2'/%3E%3Cg%3E%3Crect x='26.5' y='7.6' width='3' height='2.6' rx='.6' fill='%2355625c'/%3E%3Cellipse cx='28' cy='14.2' rx='3' ry='4.4' fill='%23d6455d'/%3E%3Crect x='68.5' y='10.7' width='3' height='2.6' rx='.6' fill='%2355625c'/%3E%3Cellipse cx='70' cy='17.3' rx='3' ry='4.4' fill='%23ffd27a'/%3E%3Crect x='110.5' y='7.6' width='3' height='2.6' rx='.6' fill='%2355625c'/%3E%3Cellipse cx='112' cy='14.2' rx='3' ry='4.4' fill='%238fd0ff'/%3E%3C/g%3E%3C/svg%3E");
+}
+header::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 26'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff4d6' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23fff4d6' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='28' cy='14.2' r='9' fill='url(%23g)'/%3E%3Ccircle cx='112' cy='14.2' r='9' fill='url(%23g)'/%3E%3C/svg%3E");
+  opacity: .55;
+}
+:root[data-theme="dark"] header::before { opacity: .9; }
+
+/* Snow lies on the header's buttons; a hover knocks it off, and it settles back slowly. */
+.controls > button, .controls > .link-out, .controls > .picker > button { position: relative; }
+.controls > button::before, .controls > .link-out::before, .controls > .picker > button::before {
+  content: ""; position: absolute; left: 1px; right: 1px; top: -5px; height: 8px; pointer-events: none;
+  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M0 14C1 9 4 7 8 7 11 3 17 2 22 5 27 1 35 1 40 4 46 1 54 2 58 5 64 1 72 2 76 5 82 2 90 3 93 7 97 7 99 10 100 14L96 13 70 12 30 12 4 13Z' fill='white'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 .5px 0 var(--xm-snow-edge)) drop-shadow(0 -.5px 0 var(--xm-snow-edge)) drop-shadow(0 2px 2px var(--xm-snow-edge));
+  transform-origin: 50% 100%;
+}
+.controls > button:hover::before, .controls > .link-out:hover::before, .controls > .picker > button:hover::before {
+  opacity: 0; transform: translateY(9px) scaleY(.3);
+}
+
+.empty:not(.kb-cell)::before {
+  content: ""; display: block; width: 34px; height: 40px; margin: 0 auto 6px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 40'%3E%3Ccircle cx='17' cy='29' r='10' fill='white' stroke='%23b8c6da'/%3E%3Ccircle cx='17' cy='13' r='7' fill='white' stroke='%23b8c6da'/%3E%3Cpath d='M11 7h12l-1.5-6h-9z' fill='%23334155'/%3E%3Crect x='9' y='6' width='16' height='2' rx='1' fill='%23334155'/%3E%3Ccircle cx='14.5' cy='12' r='.9' fill='%23334155'/%3E%3Ccircle cx='19.5' cy='12' r='.9' fill='%23334155'/%3E%3Cpath d='M17 14l5 1.4-5 .6z' fill='%23f08a3c'/%3E%3Cpath d='M10 19c4 2.6 10 2.6 14 0l-1 3c-4 1.6-8 1.6-12 0z' fill='%23d6455d'/%3E%3Ccircle cx='17' cy='27' r='.9' fill='%23334155'/%3E%3Ccircle cx='17' cy='31' r='.9' fill='%23334155'/%3E%3C/svg%3E");
+  transform-origin: 50% 100%;
+}
+
+.card:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--xm-snow-shade) 55%, transparent), var(--shadow-md); }
+
+/* Behind the cards: the falling snow, a pine forest and a snowy hillside along the bottom. */
+.xm-flake {
+  position: absolute; top: 0; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: var(--xm-flake); transform: translate3d(0, var(--y0), 0);
+}
+.xm-forest { position: absolute; left: 0; width: 100%; }
+.xm-forest.far { bottom: 30px; height: 200px; }
+.xm-forest.mid { bottom: 18px; height: 240px; }
+.xm-forest.near { bottom: 6px; height: 290px; }
+.xm-forest.far .tree, .xm-forest.far .trunk { fill: color-mix(in srgb, var(--xm-pine) 14%, var(--bg)); }
+.xm-forest.mid .tree, .xm-forest.mid .trunk { fill: color-mix(in srgb, var(--xm-pine) 24%, var(--bg)); }
+.xm-forest.near .tree, .xm-forest.near .trunk { fill: color-mix(in srgb, var(--xm-pine) 36%, var(--bg)); }
+.xm-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; }
+.xm-ground svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.xm-ground .drift { fill: var(--xm-ground); }
+.xm-ground .shade { fill: var(--xm-ground-shade); }
+
+/* Over the cards: what falls off them, a few near flakes, the snowman, and what passes by. */
+.xm-fx { position: absolute; inset: 0; }
+.xm-page { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; }
+.xm-cap { position: absolute; left: 0; top: 0; overflow: visible; will-change: transform; filter: drop-shadow(0 2px 2px var(--xm-snow-edge)); }
+.xm-cap .pile { fill: var(--xm-snow); stroke: var(--xm-snow-edge); stroke-width: 1; paint-order: stroke; }
+.xm-cap .under { fill: var(--xm-snow-shade); opacity: .55; }
+.xm-cap .glint { fill: #fff; opacity: .8; }
+.xm-cap[hidden] { display: none; }
+.xm-gift-at { position: absolute; left: 0; top: 0; width: 22px; height: 22px; }
+.xm-gift { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1.5px 1px var(--xm-snow-edge)); }
+.xm-gift .box, .xm-gift .lid { stroke: var(--xm-snow-edge); stroke-width: .5; }
+.xm-gift.red .box, .xm-gift.red .lid { fill: var(--xm-santa); }
+.xm-gift.red .ribbon { fill: var(--xm-candle); }
+.xm-gift.green .box, .xm-gift.green .lid { fill: var(--xm-elf); }
+.xm-gift.green .ribbon { fill: var(--xm-santa); }
+.xm-gift.gold .box, .xm-gift.gold .lid { fill: var(--xm-candle); }
+.xm-gift.gold .ribbon { fill: var(--xm-santa); }
+.xm-gift.blue .box, .xm-gift.blue .lid { fill: var(--xm-gift-blue); }
+.xm-gift.blue .ribbon { fill: #fff; }
+.xm-clump {
+  position: absolute; width: var(--s); height: var(--s); border-radius: 45%;
+  background: radial-gradient(circle at 35% 30%, var(--xm-snow) 45%, var(--xm-snow-shade));
+}
+.xm-near {
+  position: absolute; top: 0; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: var(--xm-near); filter: blur(1px); transform: translate3d(0, var(--y0), 0);
+}
+.xm-streak {
+  position: absolute; left: -60px; height: 1.5px; width: var(--w); border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--xm-near)); opacity: 0;
+}
+
+.xm-pile { position: absolute; left: 0; bottom: -1px; width: 62px; height: 40px; overflow: visible; }
+.xm-pile .drift { fill: var(--xm-snow); }
+.xm-snowman { position: absolute; left: 4px; bottom: -2px; width: 52px; height: 73px; overflow: visible; }
+.xm-snowman .mound, .xm-snowman .body { fill: var(--xm-snow); stroke: var(--xm-snow-edge); stroke-width: .8; }
+.xm-snowman .arm path { fill: none; stroke: var(--xm-sack); stroke-width: 1.8; stroke-linecap: round; }
+.xm-snowman .arm { transform-box: fill-box; }
+.xm-snowman .arm.right { transform-origin: 0% 100%; }
+.xm-snowman .arm.left { transform-origin: 100% 100%; }
+.xm-snowman .scarf { fill: var(--xm-santa); }
+.xm-snowman .hat { fill: var(--xm-coal); }
+.xm-snowman .band { fill: var(--xm-elf); }
+.xm-snowman .coal { fill: var(--xm-coal); }
+.xm-snowman .nose { fill: var(--xm-carrot); }
+.xm-snowman .smile { fill: none; stroke: var(--xm-coal); stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: .1 2.2; }
+
+.xm-flight { position: absolute; left: 0; top: 0; width: 182px; height: 66px; will-change: transform; }
+.xm-sleigh { width: 100%; height: 100%; overflow: visible; }
+.xm-sleigh .team { fill: var(--xm-ink); }
+.xm-sleigh .antler, .xm-sleigh .leg { fill: none; stroke: var(--xm-ink); stroke-linecap: round; }
+.xm-sleigh .antler { stroke-width: 1.1; }
+.xm-sleigh .leg { stroke-width: 2; }
+.xm-sleigh .nose { fill: #ff4d5e; filter: drop-shadow(0 0 3px #ff4d5e); }
+.xm-sleigh .rein { fill: none; stroke: var(--xm-ink); stroke-width: .8; opacity: .8; }
+.xm-sleigh .body { fill: var(--xm-santa); }
+.xm-sleigh .runner { fill: none; stroke: var(--xm-candle); stroke-width: 2; stroke-linecap: round; }
+.xm-sleigh .coat { fill: var(--xm-santa); }
+.xm-sleigh .face { fill: var(--xm-skin); }
+.xm-sleigh .beard { fill: #fff; }
+.xm-sleigh .sack { fill: var(--xm-sack); }
+.xm-spark {
+  position: absolute; width: var(--s); height: var(--s); border-radius: 50%;
+  background: var(--xm-candle); box-shadow: 0 0 6px var(--xm-candle);
+}
+
+.xm-elf-at { position: absolute; width: 40px; height: 48px; }
+.xm-elf { width: 100%; height: 100%; overflow: visible; }
+.xm-elf .tunic { fill: var(--xm-elf); }
+.xm-elf .belt, .xm-elf .boot { fill: var(--xm-coal); }
+.xm-elf .buckle { fill: var(--xm-candle); }
+.xm-elf .face, .xm-elf .ear { fill: var(--xm-skin); }
+.xm-elf .eye { fill: var(--xm-coal); }
+.xm-elf .cap { fill: var(--xm-santa); }
+.xm-elf .pom, .xm-elf .trim { fill: #fff; }
+.xm-elf .handle { fill: none; stroke: var(--xm-sack); stroke-width: 1.6; stroke-linecap: round; }
+.xm-elf .blade { fill: #a9b4c2; }
+.xm-elf .shovel { transform-box: view-box; transform-origin: 15px 19px; }
+.xm-elf-at.done { opacity: 0; transform: translateY(-6px); }
+.xm-ball {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--xm-snow); box-shadow: 0 0 0 .8px var(--xm-snow-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xm-snowman .arm.right { animation: xm-wave 9s ease-in-out infinite 3s; }
+  .xm-snowman.throw .arm.right { animation: xm-throw .7s ease-in-out; }
+  .xm-elf .walk { animation: xm-hop .38s ease-in-out infinite alternate; }
+  .xm-elf .shovel { animation: xm-scoop .38s ease-in-out infinite alternate; }
+  .xm-elf-at { transition: opacity .6s, transform .6s; }
+  .xm-spark { animation: xm-fade 1.4s ease-out forwards; }
+  .xm-flake, .xm-near { animation: xm-fall var(--d) linear infinite; animation-delay: var(--delay); }
+  header::before { animation: xm-twinkle 2.4s steps(1, end) infinite; }
+  header::after { animation: xm-sway 7s ease-in-out infinite; transform-origin: 50% 0; }
+  .brand > span::after { animation: xm-shiver 5s ease-in-out infinite; }
+  .empty:not(.kb-cell)::before { animation: xm-shiver 4s ease-in-out infinite; }
+  .controls > button::before, .controls > .link-out::before, .controls > .picker > button::before {
+    transition: opacity 20s ease-in 4s, transform 0s 4s;
+  }
+  .controls > button:hover::before, .controls > .link-out:hover::before, .controls > .picker > button:hover::before {
+    transition: opacity .35s ease-in, transform .35s ease-in;
+  }
+  .xm-cap { transition: opacity .25s; }
+  .xm-clump { animation: xm-drop var(--t) cubic-bezier(.45, 0, .9, .6) forwards; }
+  .xm-streak { animation: xm-gust var(--t) ease-in forwards; animation-delay: var(--delay); }
+}
+@keyframes xm-fall {
+  from { transform: translate3d(0, -12px, 0); }
+  50% { transform: translate3d(var(--sway), 50vh, 0); }
+  to { transform: translate3d(0, 102vh, 0); }
+}
+@keyframes xm-drop {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; }
+}
+@keyframes xm-gust {
+  0% { transform: translateX(0); opacity: 0; }
+  15% { opacity: .9; }
+  100% { transform: translateX(calc(100vw + 120px)); opacity: 0; }
+}
+@keyframes xm-wave {
+  0%, 84%, 100% { transform: rotate(0); }
+  88% { transform: rotate(-22deg); } 92% { transform: rotate(4deg); } 96% { transform: rotate(-18deg); }
+}
+@keyframes xm-throw { 0% { transform: rotate(0); } 45% { transform: rotate(40deg); } 70% { transform: rotate(-50deg); } 100% { transform: rotate(0); } }
+@keyframes xm-hop { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes xm-scoop { from { transform: rotate(8deg); } to { transform: rotate(-30deg); } }
+@keyframes xm-fade { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(14px) scale(.4); } }
+@keyframes xm-twinkle { 0% { opacity: .9; } 50% { opacity: .25; } }
+@keyframes xm-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(.15deg) translateY(1px); } }
+@keyframes xm-shiver {
+  0%, 82%, 100% { transform: rotate(0); }
+  86% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 94% { transform: rotate(-3deg); }
+}

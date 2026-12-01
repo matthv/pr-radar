@@ -1,0 +1,5 @@
+{
+  "label": "Christmas",
+  "icon": "🎄",
+  "season": { "from": [12, 1], "to": [12, 31] }
+}

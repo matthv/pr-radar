@@ -2905,8 +2905,8 @@ async function wearDecor() {
     style.rel = 'stylesheet';
     style.href = `/themes/${pick.name}/theme.css`;
     document.head.append(style);
-    const { front, back, ambient, every } = definition ?? {};
-    decor = { ...pick, front, back, ambient, every, style };
+    const { front, back, mount, ambient, every } = definition ?? {};
+    decor = { ...pick, front, back, mount, ambient, every, style };
   }
   applyDecor();
 }
@@ -2953,6 +2953,7 @@ function applyDecor() {
   decorTitle();
   el('decorFront').innerHTML = decor?.front ? decor.front() : '';
   el('decorBack').innerHTML = decor?.back ? decor.back() : '';
+  decor?.mount?.({ front: el('decorFront'), back: el('decorBack') });
   scheduleAmbient(decor ? 4_000 : null);
 }
 
