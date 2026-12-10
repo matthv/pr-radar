@@ -183,6 +183,7 @@
     const gifts = new WeakMap();
     const drawn = new WeakMap();
     const clips = new WeakMap();
+    const elves = new WeakMap();
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
 
@@ -231,6 +232,12 @@
         node.toggleAttribute('hidden', hide);
         if (!hide) {
           node.style.transform = `translate(${(rect.left + scrollX - 2).toFixed(1)}px,${(rect.top + scrollY - drawn.get(node).offset).toFixed(1)}px)`;
+        }
+        const elf = elves.get(card);
+        if (elf) {
+          elf.toggleAttribute('hidden', clipped);
+          elf.style.left = `${(rect.left + scrollX + 6).toFixed(0)}px`;
+          elf.style.top = `${(rect.top + scrollY - drawn.get(node).offset - 35).toFixed(0)}px`;
         }
         const ready = card.classList.contains('ready');
         if (!known.has(key)) {
@@ -295,6 +302,12 @@
       schedule();
     }, 2_000);
     const observer = new MutationObserver(schedule);
+    const onClick = event => {
+      if (calm.matches || event.button !== 0 || !getSelection().isCollapsed) return;
+      if (event.target.closest('a, button, input, select, textarea, label, summary, dialog, [role="button"], [contenteditable]')) return;
+      const card = event.target.closest(CARD);
+      throwBall(self, [event.clientX, event.clientY], card && (() => add(card, 0.15)));
+    };
 
     function stop() {
       clearInterval(growth);
@@ -302,6 +315,7 @@
       document.removeEventListener('scroll', onScroll, true);
       removeEventListener('resize', schedule);
       document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('click', onClick);
       if (frame) cancelAnimationFrame(frame);
       page.remove();
       if (scene?.page === page) scene = null;
@@ -310,8 +324,10 @@
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     addEventListener('resize', schedule);
     document.addEventListener('pointerover', onOver);
+    document.addEventListener('click', onClick);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });
-    scene = { page, fx, front, fall, add, nodes, drawn, depth, gifted, schedule, fresh: true, alive: () => mine === generation && front.contains(fx) };
+    const self = { page, fx, front, fall, add, nodes, drawn, elves, depth, gifted, schedule, fresh: true, alive: () => mine === generation && front.contains(fx) };
+    scene = self;
     schedule();
   }
 
@@ -404,7 +420,7 @@
   }
 
   // An elf climbs onto a card and shovels its snow off, from one end to the other.
-  function shovel({ page, fx, nodes, drawn, depth: levels, schedule, alive }) {
+  function shovel({ page, fx, nodes, elves, depth: levels, schedule, alive }) {
     const card = pick(visibleCards(0.25));
     const cap = card && nodes.get(card);
     if (!cap) return 0;
@@ -414,9 +430,10 @@
     const elf = document.createElement('div');
     elf.className = 'xm-elf-at';
     elf.innerHTML = ELF;
-    const top = rect.top + scrollY - drawn.get(cap).offset + 5 - 40;
-    elf.style.cssText = `left:${(rect.left + scrollX + 6).toFixed(0)}px;top:${top.toFixed(0)}px`;
+    elf.hidden = true;
     page.append(elf);
+    elves.set(card, elf);
+    schedule();
     card.classList.add('xm-busy');
     const travel = rect.width - 40;
     elf.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${travel}px)` }], { duration, easing: 'linear', fill: 'forwards' });
@@ -425,6 +442,7 @@
     const level = levels.get(card.dataset.prUrl) ?? 0.5;
     const flings = setInterval(() => {
       if (!alive() || !elf.isConnected) return clearInterval(flings);
+      if (elf.hidden) return;
       const at = elf.getBoundingClientRect();
       burst(fx, Array.from({ length: 4 + Math.round(level * 4) }, () => ({
         x: at.left + 36, y: at.top + 30, s: 2 + Math.random() * 3,
@@ -436,6 +454,7 @@
       levels.set(card.dataset.prUrl, 0);
       card.classList.remove('xm-busy');
       cap.getAnimations().forEach(animation => animation.cancel());
+      elves.delete(card);
       elf.classList.add('done');
       schedule();
       setTimeout(() => elf.remove(), 700);
@@ -443,19 +462,15 @@
     return duration + 700;
   }
 
-  // The snowman at the bottom of the window throws a snowball onto a card's pile.
-  function snowball({ front, fx, add, alive }) {
+  function throwBall({ front, fx, alive }, to, onLanded) {
     const snowman = front.querySelector('.xm-snowman');
-    const card = pick(visibleCards(0));
-    if (!snowman || !card) return 0;
+    if (!snowman) return false;
     snowman.classList.remove('throw');
     void snowman.getBoundingClientRect();
     snowman.classList.add('throw');
     const hand = snowman.getBoundingClientRect();
     const from = [hand.right - 6, hand.top + hand.height * 0.48];
-    const rect = card.getBoundingClientRect();
-    const to = [rect.left + rect.width * (0.25 + Math.random() * 0.5), rect.top - 6];
-    const peak = Math.min(from[1], to[1]) - 80 - Math.random() * 60;
+    const peak = Math.max(10, Math.min(from[1], to[1]) - 80 - Math.random() * 60);
     const ball = document.createElement('i');
     ball.className = 'xm-ball';
     fx.append(ball);
@@ -473,9 +488,18 @@
         x: to[0], y: to[1], s: 2 + Math.random() * 3,
         dx: (Math.random() - 0.5) * 60, dy: -10 + Math.random() * 30, t: 0.5 + Math.random() * 0.4,
       })));
-      add(card, 0.3);
+      onLanded?.();
     };
-    return 1_600;
+    return true;
+  }
+
+  // The snowman at the bottom of the window throws a snowball onto a card's pile.
+  function snowball(scene) {
+    const card = pick(visibleCards(0));
+    if (!card) return 0;
+    const rect = card.getBoundingClientRect();
+    const to = [rect.left + rect.width * (0.25 + Math.random() * 0.5), rect.top - 6];
+    return throwBall(scene, to, () => scene.add(card, 0.3)) ? 1_600 : 0;
   }
 
   const EVENTS = [[sleigh, 3], [shovel, 5], [snowball, 2], [gust, 2]];
