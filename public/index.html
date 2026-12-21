@@ -2265,6 +2265,7 @@ const I18N = {
     ciFail: 'CI en échec',
     ciRunning: 'CI en cours',
     gateTitle: 'attend une action, pas un échec de la CI',
+    gateTitleMine: 'à toi de jouer, pas un échec de la CI',
     files: '{n} fichiers',
     outdated: 'obsolète',
     conversation: 'conversation',
@@ -2673,6 +2674,7 @@ const I18N = {
     ciFail: 'CI failing',
     ciRunning: 'CI running',
     gateTitle: 'waiting on someone, not a CI failure',
+    gateTitleMine: 'your move, not a CI failure',
     files: '{n} files',
     outdated: 'outdated',
     conversation: 'conversation',
@@ -3428,8 +3430,9 @@ function ciPill(pr) {
 function gatePill(pr) {
   const gate = !pr.merged && pr.gate;
   if (!gate) return '';
-  const kind = gate.waiting ? 'pending' : 'pending running';
-  const title = escapeHtml([gate.description, t('gateTitle')].filter(Boolean).join(' · '));
+  const mine = pr.side === 'mine' && gate.waiting;
+  const kind = mine ? 'todo' : gate.waiting ? 'pending' : 'pending running';
+  const title = escapeHtml([gate.description, t(mine ? 'gateTitleMine' : 'gateTitle')].filter(Boolean).join(' · '));
   return gate.url
     ? `<a class="pill ${kind}" href="${escapeHtml(gate.url)}" target="_blank" rel="noopener" title="${title}">${escapeHtml(gate.name)}</a>`
     : `<span class="pill ${kind}" title="${title}">${escapeHtml(gate.name)}</span>`;

@@ -128,17 +128,19 @@ test('a failure is reported, not read as "nothing changed"', async () => {
   await assert.rejects(broken.check(board(pr(398)), 0), /change check failed: gh: not logged in/);
 });
 
-test('in flight: a pending head CI or a running release, nothing else', () => {
+test('in flight: a pending head CI or gate, or a running release, nothing else', () => {
   const flying = inFlight({
     mine: [
       pr(1, { ciState: 'PENDING' }),
       pr(2, { ciState: 'SUCCESS' }),
       pr(3, { merged: true, pipelineOutcome: 'running', ciState: 'PENDING' }),
       pr(4, { merged: true, pipelineOutcome: 'done' }),
+      pr(7, { ciState: 'SUCCESS', gate: { waiting: false } }),
+      pr(8, { ciState: 'SUCCESS', gate: { waiting: true } }),
     ],
     reviews: [pr(5, { ciState: 'EXPECTED' }), pr(6, { ciState: 'FAILURE' })],
   });
-  assert.deepEqual(flying.map(entry => entry.number), [1, 3, 5]);
+  assert.deepEqual(flying.map(entry => entry.number), [1, 3, 7, 5]);
 });
 
 test('a discovery asked early still waits the minimum gap after the last one', () => {

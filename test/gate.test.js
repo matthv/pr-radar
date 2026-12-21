@@ -3,18 +3,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { headChecks, statusFingerprint } = require('../github');
+const { headChecks, statusFingerprint, decorateMine } = require('../github');
 
 const gate = (state = 'FAILURE', extra = {}) => ({ context: 'Validator gate', state, description: 'run /validator locally', targetUrl: 'https://github.com/o/r/pull/1', ...extra });
-const suite = (status, conclusion = null) => ({ status, conclusion, workflowRun: { event: 'pull_request' }, checkRuns: { totalCount: 3 } });
-const commit = ({ rollup = 'FAILURE', statuses = [], suites = [] } = {}) => ({
+const suite = (status, conclusion = null, { workflow = 'CI', at = '2026-12-21T10:00:00Z', event = 'pull_request' } = {}) =>
+  ({ status, conclusion, workflowRun: { event, createdAt: at, workflow: { name: workflow } } });
+const commit = ({ rollup = 'FAILURE', statuses = [], suites = [], totalCount = suites.length } = {}) => ({
   statusCheckRollup: { state: rollup },
   status: { contexts: statuses },
-  checkSuites: { nodes: suites },
+  checkSuites: { totalCount, nodes: suites },
 });
 
 test('a failing gate alone leaves the CI green and is said apart', () => {
-  const checks = headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'SUCCESS'), suite('COMPLETED', 'CANCELLED')] }));
+  const checks = headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'SUCCESS')] }));
   assert.equal(checks.ciState, 'SUCCESS');
   assert.deepEqual(checks.gate, { name: 'Validator gate', waiting: true, description: 'run /validator locally', url: 'https://github.com/o/r/pull/1' });
 });
@@ -22,6 +23,38 @@ test('a failing gate alone leaves the CI green and is said apart', () => {
 test('a real failure beside the gate still reads as a failing CI', () => {
   assert.equal(headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'FAILURE')] })).ciState, 'FAILURE');
   assert.equal(headChecks(commit({ statuses: [gate(), { context: 'qlty check', state: 'ERROR' }] })).ciState, 'FAILURE');
+  assert.equal(headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'ACTION_REQUIRED')] })).ciState, 'FAILURE');
+});
+
+// The real case: forestadmin-server#9001, its "Build, Test and Deploy" cancelled by the
+// run that replaced it two minutes later, and passed.
+test('a cancelled run that a newer one of its workflow replaced is not a failure', () => {
+  const suites = [
+    suite('COMPLETED', 'CANCELLED', { workflow: 'Build, Test and Deploy', at: '2026-12-21T09:58:13Z' }),
+    suite('COMPLETED', 'SUCCESS', { workflow: 'Build, Test and Deploy', at: '2026-12-21T10:00:55Z' }),
+    suite('COMPLETED', 'CANCELLED', { workflow: 'Validator', at: '2026-12-21T10:31:09Z', event: 'pull_request_review_comment' }),
+    suite('COMPLETED', 'SUCCESS', { workflow: 'Validator', at: '2026-12-21T10:31:09Z', event: 'pull_request_review' }),
+  ];
+  assert.equal(headChecks(commit({ statuses: [gate()], suites })).ciState, 'SUCCESS');
+  assert.equal(headChecks(commit({ suites })).ciState, 'SUCCESS');
+});
+
+test('a cancelled run nothing replaced still fails, gate or not', () => {
+  const suites = [
+    suite('COMPLETED', 'SUCCESS', { at: '2026-12-21T09:00:00Z' }),
+    suite('COMPLETED', 'CANCELLED', { at: '2026-12-21T10:00:00Z' }),
+  ];
+  assert.equal(headChecks(commit({ statuses: [gate()], suites })).ciState, 'FAILURE');
+  assert.equal(headChecks(commit({ rollup: 'FAILURE', suites })).ciState, 'FAILURE');
+});
+
+test('a workflow_run suite on the head counts, unlike after a merge', () => {
+  assert.equal(headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'FAILURE', { event: 'workflow_run' })] })).ciState, 'FAILURE');
+});
+
+test('an app outside Actions that never fires is not a running check', () => {
+  const idle = { status: 'QUEUED', conclusion: null, workflowRun: null };
+  assert.equal(headChecks(commit({ statuses: [gate()], suites: [idle, suite('COMPLETED', 'SUCCESS')] })).ciState, 'SUCCESS');
 });
 
 test('checks still running beside the gate read as running', () => {
@@ -32,13 +65,23 @@ test('a gate with nothing else to read leaves no CI state', () => {
   assert.equal(headChecks(commit({ statuses: [gate()] })).ciState, null);
 });
 
-test('a passed gate changes nothing, and the rollup stands', () => {
-  assert.deepEqual(headChecks(commit({ rollup: 'SUCCESS', statuses: [gate('SUCCESS')] })), { ciState: 'SUCCESS', gate: null });
+test('past one page of suites, the rollup stands beside the gate', () => {
+  const checks = headChecks(commit({ statuses: [gate()], suites: [suite('COMPLETED', 'SUCCESS')], totalCount: 120 }));
+  assert.equal(checks.ciState, 'FAILURE');
+  assert.equal(checks.gate.waiting, true);
+});
+
+test('a passed gate changes nothing, and with no suite data the rollup stands', () => {
+  assert.deepEqual(headChecks(commit({ rollup: 'SUCCESS', statuses: [gate('SUCCESS')], suites: [suite('COMPLETED', 'SUCCESS')] })), { ciState: 'SUCCESS', gate: null });
   assert.deepEqual(headChecks({ statusCheckRollup: { state: 'FAILURE' } }), { ciState: 'FAILURE', gate: null });
 });
 
 test('a gate still running is not waiting on anyone yet', () => {
   assert.equal(headChecks(commit({ statuses: [gate('PENDING')] })).gate.waiting, false);
+});
+
+test('a gate in error is the gate broken, read as a failing CI', () => {
+  assert.deepEqual(headChecks(commit({ statuses: [gate('ERROR')], suites: [suite('COMPLETED', 'SUCCESS')] })), { ciState: 'FAILURE', gate: null });
 });
 
 test('a gate link that is not https is dropped', () => {
@@ -48,4 +91,13 @@ test('a gate link that is not https is dropped', () => {
 test('the CI finishing behind a failing gate moves the status fingerprint', () => {
   const node = suites => ({ merged: false, head: { nodes: [{ commit: commit({ statuses: [gate()], suites }) }] } });
   assert.notEqual(statusFingerprint(node([suite('IN_PROGRESS')])), statusFingerprint(node([suite('COMPLETED', 'SUCCESS')])));
+});
+
+test('an approved PR of mine that a gate still blocks is on my plate, not ready', () => {
+  const pr = { merged: false, isDraft: false, reviewDecision: 'APPROVED', ciState: 'SUCCESS', mergeable: 'MERGEABLE', threads: [], reviews: [], requestedReviewers: [] };
+  assert.equal(decorateMine(pr).bucket, 'ready');
+  const gated = decorateMine({ ...pr, gate: { waiting: true } });
+  assert.equal(gated.bucket, 'action');
+  assert.deepEqual(gated.reasons, [{ kind: 'gate' }]);
+  assert.equal(decorateMine({ ...pr, gate: { waiting: false } }).bucket, 'ready');
 });

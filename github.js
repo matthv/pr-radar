@@ -95,7 +95,7 @@ query($ids: [ID!]!) {
             author { user { login } }
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(first: 30) { nodes { status conclusion workflowRun { event } checkRuns(first: 1) { totalCount } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
           }
         }
       }
@@ -707,33 +707,54 @@ const FAILED_CONCLUSIONS = new Set(['FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE']);
 const activeSuites = commit => (commit?.checkSuites?.nodes ?? [])
   .filter(s => (s.checkRuns?.totalCount ?? 0) > 0 || (s.workflowRun && s.status !== 'COMPLETED'))
   .filter(s => !REACTIVE_EVENTS.has(s.workflowRun?.event));
+// The head reads up to 100 suites, and checkRuns on each of them is what GitHub refuses as
+// over its resource limits for a batch of PRs. Without it, an app that never fires is the
+// suite outside Actions that never completes.
+const headSuites = commit => (commit?.checkSuites?.nodes ?? []).filter(s => s.workflowRun || s.status === 'COMPLETED');
 
 // A gate is a commit status that waits on a person (forestadmin-server's "Validator gate":
 // run /validator, answer its findings), not a build that broke. Folded into the rollup it
 // wore the card red as "CI failing"; it gets its own pill and the CI is read without it.
+// In ERROR the gate itself broke, and that reads as a failing CI.
 const GATES = new Set(['Validator gate']);
+const HEAD_FAILED = new Set([...FAILED_CONCLUSIONS, 'ACTION_REQUIRED']);
+
+// GitHub's rollup fails on any cancelled suite, and a workflow with cancel-in-progress
+// cancels its own previous run on every push or review comment: forestadmin-server#9001
+// and #8984 read red while the run that replaced each cancelled one had passed. A cancelled
+// suite only counts when no newer suite of its workflow got further.
+const superseded = (suite, suites) => {
+  const name = suite.workflowRun?.workflow?.name;
+  if (!name) return false;
+  return suites.some(other => other !== suite
+    && other.workflowRun?.workflow?.name === name
+    && other.conclusion !== 'CANCELLED'
+    && (other.workflowRun.createdAt ?? '') >= (suite.workflowRun.createdAt ?? ''));
+};
 
 function headChecks(commit) {
   const rollup = commit?.statusCheckRollup?.state ?? null;
   const statuses = commit?.status?.contexts ?? [];
-  const gate = statuses.find(status => GATES.has(status.context) && status.state !== 'SUCCESS');
-  if (!gate) return { ciState: rollup, gate: null };
-  const others = statuses.filter(status => !GATES.has(status.context)).map(status => status.state);
-  const suites = activeSuites(commit);
-  let ciState = 'SUCCESS';
-  if (!others.length && !suites.length) ciState = null;
-  else if (others.some(state => state === 'FAILURE' || state === 'ERROR')
-    || suites.some(suite => suite.status === 'COMPLETED' && FAILED_CONCLUSIONS.has(suite.conclusion))) ciState = 'FAILURE';
-  else if (others.some(state => state === 'PENDING' || state === 'EXPECTED') || suites.some(suite => suite.status !== 'COMPLETED')) ciState = 'PENDING';
-  return {
-    ciState,
-    gate: {
-      name: gate.context,
-      waiting: gate.state !== 'PENDING' && gate.state !== 'EXPECTED',
-      description: gate.description || null,
-      url: /^https:\/\//.test(gate.targetUrl ?? '') ? gate.targetUrl : null,
-    },
+  const gateStatus = statuses.find(status => GATES.has(status.context) && ['FAILURE', 'PENDING', 'EXPECTED'].includes(status.state));
+  const gate = gateStatus && {
+    name: gateStatus.context,
+    waiting: gateStatus.state === 'FAILURE',
+    description: gateStatus.description || null,
+    url: /^https:\/\//.test(gateStatus.targetUrl ?? '') ? gateStatus.targetUrl : null,
   };
+  const all = commit?.checkSuites;
+  // Past one page of suites the verdict can't be rebuilt: GitHub's own stands.
+  if (!all?.nodes || (all.totalCount ?? all.nodes.length) > all.nodes.length) return { ciState: rollup, gate: gate ?? null };
+
+  const others = statuses.filter(status => status !== gateStatus).map(status => status.state);
+  const suites = headSuites(commit);
+  const failed = suite => suite.status === 'COMPLETED'
+    && (HEAD_FAILED.has(suite.conclusion) || (suite.conclusion === 'CANCELLED' && !superseded(suite, suites)));
+  let ciState = 'SUCCESS';
+  if (!others.length && !suites.length) ciState = gate ? null : rollup;
+  else if (others.some(state => state === 'FAILURE' || state === 'ERROR') || suites.some(failed)) ciState = 'FAILURE';
+  else if (others.some(state => state === 'PENDING' || state === 'EXPECTED') || suites.some(suite => suite.status !== 'COMPLETED')) ciState = 'PENDING';
+  return { ciState, gate: gate ?? null };
 }
 
 function pipelineSummary(mergeCommit) {
@@ -930,6 +951,7 @@ function decorateMine(pr) {
       reasons.push({ kind: 'changes-requested', authors: changesRequested.map(r => r.author) });
     }
     if (pr.ciState === 'FAILURE' || pr.ciState === 'ERROR') reasons.push({ kind: 'ci' });
+    if (pr.gate?.waiting) reasons.push({ kind: 'gate' });
     if (pr.mergeable === 'CONFLICTING') reasons.push({ kind: 'conflict' });
   }
 
@@ -1503,7 +1525,7 @@ query($ids: [ID!]!) {
           commit {
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(first: 30) { nodes { status conclusion workflowRun { event } checkRuns(first: 1) { totalCount } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
           }
         }
       }

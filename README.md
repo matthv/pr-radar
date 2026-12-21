@@ -165,7 +165,7 @@ keeps the board fresh with requests GitHub answers for free when nothing changed
 | Every | What | Cost |
 | --- | --- | --- |
 | `PR_RADAR_CHECK_SECONDS` (60 s, never under `/notifications`' `X-Poll-Interval`) | one `GET pulls/{n}` per card with `If-None-Match`, and `GET /notifications` with `If-Modified-Since` | a `304` costs nothing; a change costs one request, then a reload of **that PR only** |
-| 30 s, only while something is in flight | a reload of the cards whose head CI is pending or whose release is running | a few PRs, only while they exist |
+| 30 s, only while something is in flight | a reload of the cards whose head CI or gate is pending, or whose release is running | a few PRs, only while they exist |
 | `PR_RADAR_REFRESH_SECONDS` | the full search | unchanged |
 
 - **Searches, the scarce quota** (30 a minute, and a secondary limit hit once already),
@@ -514,6 +514,30 @@ review side claiming a reply was waiting for you on a closed PR.
 
 A merged card, like any other, can be dropped with the snooze control: no further
 activity will wake it, so there it amounts to dismissing it.
+
+## The head CI and its gate
+
+An open PR's **CI** pill is read off its head commit's check suites and statuses, not off
+GitHub's `statusCheckRollup`, for two reasons:
+
+- **A cancelled run that a newer one replaced is not a failure.** The rollup fails on any
+  cancelled suite, and a workflow with `cancel-in-progress` cancels its own previous run on
+  every push or review comment: forestadmin-server#9001 and #8984 wore "CI failing" while
+  the run that replaced each cancelled one had passed. A cancelled suite counts only when
+  no newer suite of the same workflow got further. A suite concluded `FAILURE`,
+  `TIMED_OUT`, `STARTUP_FAILURE` or `ACTION_REQUIRED` fails, a status in `FAILURE` or
+  `ERROR` too.
+- **A gate is not a broken build.** forestadmin-server's `Validator gate` commit status
+  fails until someone runs `/validator` and answers its findings. It gets its own pill,
+  linking to what it waits on, and the CI is read without it: amber on a PR you review,
+  indigo on your own, where it is your move and puts the card on your plate (an approved
+  PR it still blocks is not ready to merge). While the gate runs, its pill breathes and the
+  card is followed like a running CI. A gate in `ERROR` is the gate itself broken, and
+  reads as a failing CI.
+
+The head reads its last 100 suites, without their check runs, which GitHub refuses as over
+its resource limits on a batch of six PRs. Past 100 suites the rollup stands, gate
+included.
 
 ## Repos outside the org
 

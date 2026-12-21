@@ -171,6 +171,7 @@ function minePrs() {
       repo: 'ForestAdmin/forestadmin-server', number: 8561,
       title: 'feat(inbox): PRD-812 expose the automation status on the inbox endpoint',
       createdMin: 26 * 60, commitMin: 6 * 60, decision: 'CHANGES_REQUESTED',
+      gate: 'the validator has not reviewed it: run /validator locally',
       reviews: [['Scra3', 'CHANGES_REQUESTED', 90, 'The status is computed on every list call: it needs to be cached or moved to the detail route.']],
     }),
     node({
