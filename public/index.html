@@ -2264,6 +2264,7 @@ const I18N = {
     ciOk: 'CI ✓',
     ciFail: 'CI en échec',
     ciRunning: 'CI en cours',
+    gateTitle: 'attend une action, pas un échec de la CI',
     files: '{n} fichiers',
     outdated: 'obsolète',
     conversation: 'conversation',
@@ -2671,6 +2672,7 @@ const I18N = {
     ciOk: 'CI ✓',
     ciFail: 'CI failing',
     ciRunning: 'CI running',
+    gateTitle: 'waiting on someone, not a CI failure',
     files: '{n} files',
     outdated: 'outdated',
     conversation: 'conversation',
@@ -3423,6 +3425,16 @@ function ciPill(pr) {
   return freshOn(pr, 'ciFailed') ? pill(`${entry[0]} fresh`, t(entry[1]), t('sinceFreshTitle')) : pill(entry[0], t(entry[1]));
 }
 
+function gatePill(pr) {
+  const gate = !pr.merged && pr.gate;
+  if (!gate) return '';
+  const kind = gate.waiting ? 'pending' : 'pending running';
+  const title = escapeHtml([gate.description, t('gateTitle')].filter(Boolean).join(' · '));
+  return gate.url
+    ? `<a class="pill ${kind}" href="${escapeHtml(gate.url)}" target="_blank" rel="noopener" title="${title}">${escapeHtml(gate.name)}</a>`
+    : `<span class="pill ${kind}" title="${title}">${escapeHtml(gate.name)}</span>`;
+}
+
 function threadHtml(thread) {
   const file = thread.path ? thread.path.split('/').pop() : null;
   // Three channels, three places a remark can live: a line of code, the review itself,
@@ -3735,6 +3747,7 @@ function cardHtml(pr, threadsToShow, extraPills) {
         ${extraPills.join('')}
         ${twinsPill(pr)}
         ${ciPill(pr)}
+        ${gatePill(pr)}
         ${pr.side === 'mine' && pr.mergeable === 'CONFLICTING'
           ? (freshOn(pr, 'conflict') ? pill('alert fresh', t('pillConflicts'), t('sinceFreshTitle')) : pill('alert', t('pillConflicts')))
           : ''}
@@ -5907,6 +5920,7 @@ function peekHtml(pr) {
     pr.isDraft ? pill('draft', t('pillDraft')) : '',
     ...(pr.side === 'mine' ? minePills(pr) : reviewPills(pr)),
     ciPill(pr),
+    gatePill(pr),
   ].filter(Boolean);
 
   return `<div class="peek-top">`

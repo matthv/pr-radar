@@ -51,6 +51,7 @@ function node({
   mergeable = 'MERGEABLE',
   decision = null,
   ci = 'SUCCESS',
+  gate = null,
   labels = [],
   reviews = [],
   comments = [],
@@ -93,7 +94,11 @@ function node({
     },
     labels: { nodes: labels },
     head: {
-      nodes: [{ commit: { committedDate: ago(commitMin), author: { user: user(committer) }, statusCheckRollup: ci ? { state: ci } : null } }],
+      nodes: [{ commit: { committedDate: ago(commitMin), author: { user: user(committer) }, statusCheckRollup: ci ? { state: gate ? 'FAILURE' : ci } : null,
+        ...(gate && {
+          status: { contexts: [{ context: 'Validator gate', state: 'FAILURE', description: gate, targetUrl: `https://github.com/${repo}/pulls?q=${number}` }] },
+          checkSuites: { nodes: [{ status: 'COMPLETED', conclusion: ci, workflowRun: { event: 'pull_request' }, checkRuns: { totalCount: 4 } }] },
+        }) } }],
     },
     recent: { nodes: [author, ...coAuthors, committer].map(login => ({ commit: { author: { user: user(login) } } })) },
     reviews: {
@@ -258,6 +263,7 @@ function reviewPrs() {
       repo: 'ForestAdmin/agent-ruby', number: 404,
       title: 'feat(search): extended search on related string fields',
       author: 'PMerlet', createdMin: 2 * 24 * 60, commitMin: 30 * 60,
+      gate: 'answer 1 validator finding, threads open',
       threads: [{ path: 'lib/forest_admin_agent/utils/search.rb', line: 57, messages: [[ME, 4 * 60, 'Should this skip polymorphic relations? They have no target table to join.']] }],
     }), false],
     // Claimed by the validate label, through a plugin like claudine's forest-validator: the bot has the turn.

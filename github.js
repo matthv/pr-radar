@@ -94,6 +94,8 @@ query($ids: [ID!]!) {
             committedDate
             author { user { login } }
             statusCheckRollup { state }
+            status { contexts { context state description targetUrl } }
+            checkSuites(first: 30) { nodes { status conclusion workflowRun { event } checkRuns(first: 1) { totalCount } } }
           }
         }
       }
@@ -698,14 +700,44 @@ function truncationOf(pr) {
 const REACTIVE_EVENTS = new Set(['workflow_run', 'schedule']);
 const FAILED_CONCLUSIONS = new Set(['FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE']);
 
+// A suite with no check run is usually an app that never fires on a push (Nx Cloud,
+// Macroscope — no workflow run, QUEUED for ever). But an Actions workflow just queued has
+// no job yet either: forestadmin-server#8534, two minutes after its merge, read as
+// settled green while its deploy was about to start. A workflow run tells them apart.
+const activeSuites = commit => (commit?.checkSuites?.nodes ?? [])
+  .filter(s => (s.checkRuns?.totalCount ?? 0) > 0 || (s.workflowRun && s.status !== 'COMPLETED'))
+  .filter(s => !REACTIVE_EVENTS.has(s.workflowRun?.event));
+
+// A gate is a commit status that waits on a person (forestadmin-server's "Validator gate":
+// run /validator, answer its findings), not a build that broke. Folded into the rollup it
+// wore the card red as "CI failing"; it gets its own pill and the CI is read without it.
+const GATES = new Set(['Validator gate']);
+
+function headChecks(commit) {
+  const rollup = commit?.statusCheckRollup?.state ?? null;
+  const statuses = commit?.status?.contexts ?? [];
+  const gate = statuses.find(status => GATES.has(status.context) && status.state !== 'SUCCESS');
+  if (!gate) return { ciState: rollup, gate: null };
+  const others = statuses.filter(status => !GATES.has(status.context)).map(status => status.state);
+  const suites = activeSuites(commit);
+  let ciState = 'SUCCESS';
+  if (!others.length && !suites.length) ciState = null;
+  else if (others.some(state => state === 'FAILURE' || state === 'ERROR')
+    || suites.some(suite => suite.status === 'COMPLETED' && FAILED_CONCLUSIONS.has(suite.conclusion))) ciState = 'FAILURE';
+  else if (others.some(state => state === 'PENDING' || state === 'EXPECTED') || suites.some(suite => suite.status !== 'COMPLETED')) ciState = 'PENDING';
+  return {
+    ciState,
+    gate: {
+      name: gate.context,
+      waiting: gate.state !== 'PENDING' && gate.state !== 'EXPECTED',
+      description: gate.description || null,
+      url: /^https:\/\//.test(gate.targetUrl ?? '') ? gate.targetUrl : null,
+    },
+  };
+}
+
 function pipelineSummary(mergeCommit) {
-  // A suite with no check run is usually an app that never fires on a push (Nx Cloud,
-  // Macroscope — no workflow run, QUEUED for ever). But an Actions workflow just queued has
-  // no job yet either: forestadmin-server#8534, two minutes after its merge, read as
-  // settled green while its deploy was about to start. A workflow run tells them apart.
-  const suites = (mergeCommit?.checkSuites?.nodes ?? [])
-    .filter(s => (s.checkRuns?.totalCount ?? 0) > 0 || (s.workflowRun && s.status !== 'COMPLETED'))
-    .filter(s => !REACTIVE_EVENTS.has(s.workflowRun?.event));
+  const suites = activeSuites(mergeCommit);
   if (suites.length) {
     if (suites.some(s => s.status !== 'COMPLETED')) return { outcome: 'running', failure: null };
     const failed = suites.find(s => FAILED_CONCLUSIONS.has(s.conclusion));
@@ -844,7 +876,7 @@ function baseShape(pr, me) {
     contributors: contributorsOf(pr),
     reviewers: reviewersOf({ author: pr.author?.login, me, reviews, requested }),
     labels: pr.labels.nodes.map(l => ({ name: l.name, color: l.color })),
-    ciState: lastCommit?.statusCheckRollup?.state ?? null,
+    ...headChecks(lastCommit),
     lastCommitAt: lastCommit?.committedDate ?? null,
     headCommitAuthor: lastCommit?.author?.user?.login ?? null,
     truncated: truncationOf(pr),
@@ -1466,7 +1498,15 @@ query($ids: [ID!]!) {
         statusCheckRollup { state }
         checkSuites(first: 20) { nodes { status conclusion } }
       }
-      head: commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+      head: commits(last: 1) {
+        nodes {
+          commit {
+            statusCheckRollup { state }
+            status { contexts { context state description targetUrl } }
+            checkSuites(first: 30) { nodes { status conclusion workflowRun { event } checkRuns(first: 1) { totalCount } } }
+          }
+        }
+      }
     }
   }
 }`;
@@ -1476,7 +1516,7 @@ function statusFingerprint(node) {
     Boolean(node?.merged),
     node?.mergeCommit?.statusCheckRollup?.state ?? null,
     (node?.mergeCommit?.checkSuites?.nodes ?? []).map(suite => [suite?.status ?? null, suite?.conclusion ?? null]),
-    node?.head?.nodes?.[0]?.commit?.statusCheckRollup?.state ?? null,
+    headChecks(node?.head?.nodes?.[0]?.commit),
   ]);
 }
 
@@ -1497,6 +1537,7 @@ module.exports = {
   assembleNodes,
   statusFingerprint,
   fetchStatusFingerprints,
+  headChecks,
   recentlyTouchedPullRequests,
   resolveClaimed,
   claimInScope,
