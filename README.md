@@ -536,8 +536,10 @@ GitHub's `statusCheckRollup`, for two reasons:
   reads as a failing CI.
 
 The head reads its last 100 suites, without their check runs, which GitHub refuses as over
-its resource limits on a batch of six PRs. Past 100 suites the rollup stands, gate
-included.
+its resource limits on a batch of six PRs. A suite outside GitHub Actions still `QUEUED`
+is an app that never fired on this push (Nx Cloud, Claude, Linear); one at work, like
+Macroscope, moves to `IN_PROGRESS` and reads as running. Past 100 suites the rollup stands,
+gate included.
 
 ## Repos outside the org
 

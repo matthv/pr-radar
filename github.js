@@ -709,8 +709,9 @@ const activeSuites = commit => (commit?.checkSuites?.nodes ?? [])
   .filter(s => !REACTIVE_EVENTS.has(s.workflowRun?.event));
 // The head reads up to 100 suites, and checkRuns on each of them is what GitHub refuses as
 // over its resource limits for a batch of PRs. Without it, an app that never fires is the
-// suite outside Actions that never completes.
-const headSuites = commit => (commit?.checkSuites?.nodes ?? []).filter(s => s.workflowRun || s.status === 'COMPLETED');
+// suite outside Actions still QUEUED: one at work (Macroscope's "Correctness Check", 25
+// minutes on forestadmin-server#9007) moves its suite to IN_PROGRESS.
+const headSuites = commit => (commit?.checkSuites?.nodes ?? []).filter(s => s.workflowRun || s.status !== 'QUEUED');
 
 // A gate is a commit status that waits on a person (forestadmin-server's "Validator gate":
 // run /validator, answer its findings), not a build that broke. Folded into the rollup it

@@ -57,6 +57,13 @@ test('an app outside Actions that never fires is not a running check', () => {
   assert.equal(headChecks(commit({ statuses: [gate()], suites: [idle, suite('COMPLETED', 'SUCCESS')] })).ciState, 'SUCCESS');
 });
 
+// The real case: Macroscope's "Correctness Check" on forestadmin-server#9001, its suite in
+// progress while the rollup said PENDING.
+test('an app outside Actions at work reads as running', () => {
+  const working = { status: 'IN_PROGRESS', conclusion: null, workflowRun: null };
+  assert.equal(headChecks(commit({ rollup: 'PENDING', suites: [working, suite('COMPLETED', 'SUCCESS')] })).ciState, 'PENDING');
+});
+
 test('checks still running beside the gate read as running', () => {
   assert.equal(headChecks(commit({ statuses: [gate()], suites: [suite('IN_PROGRESS')] })).ciState, 'PENDING');
 });
