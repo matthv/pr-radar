@@ -14,7 +14,7 @@ const buckets = prs => new Set(prs.map(pr => pr.bucket));
 test('demo: my side shows every group and every reason to act', () => {
   const { mine } = demo.payload(false);
   assert.deepEqual([...buckets(mine)].sort(), ['action', 'idle', 'merged', 'ready', 'waiting']);
-  for (const kind of ['threads', 'changes-requested', 'ci', 'conflict', 'merge-pipeline']) {
+  for (const kind of ['threads', 'changes-requested', 'ci', 'gate', 'conflict', 'merge-pipeline']) {
     assert.ok(kinds(mine).has(kind), kind);
   }
   const merged = mine.filter(pr => pr.merged);
@@ -29,6 +29,7 @@ test('demo: the review side shows every group and every reason to act', () => {
   const { reviews } = demo.payload(false);
   assert.deepEqual([...buckets(reviews)].sort(), ['action', 'bot', 'idle', 'merged', 'waiting']);
   for (const kind of ['to-review', 'answers', 'recheck']) assert.ok(kinds(reviews).has(kind), kind);
+  assert.ok(reviews.some(pr => pr.gate?.waiting && pr.ciState === 'SUCCESS'), 'a gate beside a green CI');
 });
 
 test('demo: every bucket on the board has a place in the section order', () => {

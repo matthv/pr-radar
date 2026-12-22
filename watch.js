@@ -149,10 +149,10 @@ function createWatcher({ exec = runGh, scope }) {
   };
 }
 
-// The cards whose state moves on its own, with no human event to tell: a running CI.
+// The cards whose state moves on its own, with no human event to tell: a running CI or gate.
 function inFlight(board) {
   return [...board.mine, ...board.reviews].filter(pr =>
-    pr.merged ? pr.pipelineOutcome === 'running' : IN_FLIGHT_CI.has(pr.ciState),
+    pr.merged ? pr.pipelineOutcome === 'running' : IN_FLIGHT_CI.has(pr.ciState) || pr.gate?.waiting === false,
   );
 }
 
