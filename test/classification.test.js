@@ -342,6 +342,52 @@ test('reviewing: an approval body is not pending feedback', () => {
   assert.equal(decorated.bucket, 'idle');
 });
 
+const dismissed = (login, previousReviewState, body) => ({
+  reviews: { nodes: [{ id: 'R_1', author: user(login), state: 'DISMISSED', submittedAt: ago(2), url: 'u', body }] },
+  dismissals: { nodes: previousReviewState ? [{ previousReviewState, review: { id: 'R_1' } }] : [] },
+});
+
+// The real case: forestadmin#10603, approved with a body, dismissed by a push, then asked again.
+test('mine: the body of a dismissed approval is not something to address', () => {
+  const pr = node({
+    author: user(ME),
+    reviewDecision: 'REVIEW_REQUIRED',
+    comments: { nodes: [{ author: user(ME), body: 'the blocking point is fixed', createdAt: ago(3), url: 'u' }] },
+    ...dismissed('matthv', 'APPROVED', 'Retested end to end locally, all work.'),
+    reviewRequests: { nodes: [{ requestedReviewer: user('matthv') }] },
+  });
+  const decorated = decorateMine(baseShape(pr, ME));
+
+  assert.equal(decorated.toFix.length, 0);
+  assert.equal(decorated.bucket, 'waiting');
+});
+
+test('mine: a dismissed approval does not settle its open inline thread', () => {
+  const pr = node({
+    author: user(ME),
+    ...dismissed('matthv', 'APPROVED', 'One remark'),
+    reviewThreads: { nodes: [thread({ comments: [['matthv', ago(2)]] })] },
+  });
+
+  assert.equal(decorateMine(baseShape(pr, ME)).bucket, 'action');
+});
+
+test('mine: a request in the body of a dismissed review is still something to address', () => {
+  for (const previous of ['CHANGES_REQUESTED', null]) {
+    const pr = node({ author: user(ME), ...dismissed('reviewer', previous, 'The migration must be reversible') });
+    assert.equal(decorateMine(baseShape(pr, ME)).bucket, 'action', `previous state: ${previous}`);
+  }
+});
+
+test('reviewing: a reply to my dismissed review calls me back, and without one it waits on the author', () => {
+  for (const previous of ['CHANGES_REQUESTED', 'APPROVED']) {
+    const review = dismissed(ME, previous, 'The migration must be reversible');
+    const reply = { nodes: [{ author: user('author'), body: 'done, can you look again?', createdAt: ago(1), url: 'u' }] };
+    assert.equal(decorateReview(baseShape(node({ ...review, comments: reply }), ME), ME, false).bucket, 'action', previous);
+    assert.equal(decorateReview(baseShape(node(review), ME), ME, false).bucket, 'waiting', previous);
+  }
+});
+
 test('mine: a reviewer who only wrote in the review body is something to address', () => {
   const pr = node({
     reviews: {

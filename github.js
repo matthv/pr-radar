@@ -87,6 +87,9 @@ query($ids: [ID!]!) {
       labelEvents: timelineItems(last: 10, itemTypes: [LABELED_EVENT]) {
         nodes { ... on LabeledEvent { createdAt actor { login } label { name } } }
       }
+      dismissals: timelineItems(last: 50, itemTypes: [REVIEW_DISMISSED_EVENT]) {
+        nodes { ... on ReviewDismissedEvent { previousReviewState review { id } } }
+      }
       head: commits(last: 1) {
         nodes {
           commit {
@@ -561,6 +564,10 @@ function settledVerdict(body) {
 }
 
 function discussionThread(pr, me) {
+  // A dismissed review only says DISMISSED: what it was before is on the timeline alone.
+  const dismissedApprovals = new Set((pr.dismissals?.nodes ?? [])
+    .filter(event => event?.previousReviewState === 'APPROVED' && event.review)
+    .map(event => event.review.id));
   const posted = [
     ...pr.reviews.nodes
       .filter(
@@ -570,6 +577,7 @@ function discussionThread(pr, me) {
           // An approval's body is a courtesy, not a request. Letting it in would make
           // approving look like feedback still pending, the opposite of what it is.
           && review.state !== 'APPROVED'
+          && !(review.author.login !== me && dismissedApprovals.has(review.id))
           && (review.body ?? '').trim()
           && !(review.state === 'COMMENTED' && asksNothing(review.body))
           && !(review.author.login !== me && answeredInline(review, pr, me)),
