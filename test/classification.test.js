@@ -342,6 +342,35 @@ test('reviewing: an approval body is not pending feedback', () => {
   assert.equal(decorated.bucket, 'idle');
 });
 
+// The real case: forestadmin#10603, approved with a body, dismissed by a push, then asked again.
+test('mine: the body of a dismissed approval is not something to address', () => {
+  const pr = node({
+    author: user(ME),
+    reviewDecision: 'REVIEW_REQUIRED',
+    comments: { nodes: [{ author: user(ME), body: 'the blocking point is fixed', createdAt: ago(3), url: 'u' }] },
+    reviews: {
+      nodes: [
+        { author: user('matthv'), state: 'DISMISSED', submittedAt: ago(2), url: 'u', body: 'Retested end to end locally, all work.' },
+      ],
+    },
+    reviewRequests: { nodes: [{ requestedReviewer: user('matthv') }] },
+  });
+  const decorated = decorateMine(baseShape(pr, ME));
+
+  assert.equal(decorated.toFix.length, 0);
+  assert.equal(decorated.bucket, 'waiting');
+});
+
+test('mine: an inline thread left open by a dismissed review is still something to address', () => {
+  const pr = node({
+    author: user(ME),
+    reviews: { nodes: [{ author: user('matthv'), state: 'DISMISSED', submittedAt: ago(2), url: 'u', body: 'One remark' }] },
+    reviewThreads: { nodes: [thread({ comments: [['matthv', ago(2)]] })] },
+  });
+
+  assert.equal(decorateMine(baseShape(pr, ME)).bucket, 'action');
+});
+
 test('mine: a reviewer who only wrote in the review body is something to address', () => {
   const pr = node({
     reviews: {

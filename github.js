@@ -570,6 +570,8 @@ function discussionThread(pr, me) {
           // An approval's body is a courtesy, not a request. Letting it in would make
           // approving look like feedback still pending, the opposite of what it is.
           && review.state !== 'APPROVED'
+          // A push can dismiss an approval, whose body stays; GitHub no longer says which it was.
+          && review.state !== 'DISMISSED'
           && (review.body ?? '').trim()
           && !(review.state === 'COMMENTED' && asksNothing(review.body))
           && !(review.author.login !== me && answeredInline(review, pr, me)),
