@@ -220,9 +220,11 @@ twice. They are one thread now, named after the form the last word took, since t
 the message the excerpt shows.
 
 An **approval's** body is left out of it: a courtesy, not a request, and letting it in
-would make approving look like feedback still pending. So is a **dismissed** review's: a
-push that dismisses an approval keeps its body, which then sat in "to fix" even once the
-review was asked again (forestadmin#10603). Inline threads left open still count.
+would make approving look like feedback still pending. So is a reviewer's
+**dismissed approval**: a push that dismisses it keeps its body, which then sat in "to fix"
+even once the review was asked again (forestadmin#10603). A dismissed *changes requested*
+still counts: dismissing it unblocks the merge, it does not answer the remark. Your own
+dismissed reviews count too, so a reply to one still reaches you.
 
 Two more review bodies are left out, both found on agent-ruby#398, where a reviewer's
 "Spec (PRD-1404): conforms." sat in "to fix" for a day:
