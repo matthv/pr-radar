@@ -128,6 +128,12 @@ test('themes: the shipped ones are all valid, and no two share a day', async () 
   assert.deepEqual(overlaps(themes), []);
 });
 
+test('themes: the New Year takes over from Christmas on January 1, until the 10th', async () => {
+  const { themes } = await listThemes(path.join(__dirname, '..', 'public', 'themes'));
+  const worn = (month, date) => pickDecor({ themes, fallback: null }, { now: day(month, date) })?.name;
+  assert.deepEqual([worn(12, 31), worn(1, 1), worn(1, 10), worn(1, 11)], ['christmas', 'newyear', 'newyear', undefined]);
+});
+
 test('themes: the files the asset version is made of are listed without being read', async () => {
   const dir = await themesDir({ mine: { 'theme.json': '{', 'theme.css': '', 'notes.txt': '' } });
   assert.deepEqual((await themeFiles(dir)).sort(), [path.join('mine', 'theme.css'), path.join('mine', 'theme.json')]);
