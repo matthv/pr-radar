@@ -5,6 +5,8 @@
   const TINTS = ['--ny-champagne', '--ny-gold', '--ny-pink', '--ny-plum', '--ny-silver', '--ny-sky'];
   const GROWTH_PER_SECOND = 1 / 180;
   const FINALE_CHANCE = 1 / 3;
+  const HEAP_HEIGHT = 15;
+  const FLUTE_HEIGHT = 22;
 
   const seeded = seed => {
     let state = seed >>> 0;
@@ -104,7 +106,6 @@
     }
 
     function tick(now) {
-      frame = 0;
       if (!canvas.isConnected) return;
       const dt = Math.min(0.05, (now - before) / 1_000);
       before = now;
@@ -137,10 +138,12 @@
         live.push(p);
       }
       ctx.globalAlpha = 1;
-      if (live.length) frame = requestAnimationFrame(tick);
+      frame = live.length ? requestAnimationFrame(tick) : 0;
     }
 
+    // A hidden tab gets no frame: what is sent then would pile up and play all at once on return.
     return particles => {
+      if (document.hidden) return;
       live.push(...particles);
       if (!frame && live.length) {
         before = performance.now();
@@ -236,12 +239,19 @@
       }
       return clips.get(element);
     };
-    const clippedTop = card => {
-      let top = -Infinity;
+    const clipOf = card => {
+      const clip = { top: -Infinity, bottom: Infinity, left: -Infinity, right: Infinity };
       for (let parent = card.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-        if (clipping(parent)) top = Math.max(top, parent.getBoundingClientRect().top);
+        if (!clipping(parent)) continue;
+        const box = parent.getBoundingClientRect();
+        // The kanban's column names stick to the top of its scroll, and the cards pass under them.
+        const head = parent.querySelector('.kb-head')?.getBoundingClientRect().bottom ?? -Infinity;
+        clip.top = Math.max(clip.top, box.top, head + HEAP_HEIGHT);
+        clip.bottom = Math.min(clip.bottom, box.bottom);
+        clip.left = Math.max(clip.left, box.left);
+        clip.right = Math.min(clip.right, box.right);
       }
-      return top;
+      return clip;
     };
 
     function sync() {
@@ -249,19 +259,23 @@
       if (!alive()) return stop();
       const seen = new Set();
       for (const card of document.querySelectorAll(CARD)) {
+        // A view that is not on screen keeps its old cards, whose state may be out of date.
+        if (!card.getClientRects().length) continue;
         const key = card.dataset.prUrl;
         if (!amounts.has(key)) amounts.set(key, between(0.35, 0.75));
         const level = amounts.get(key);
         const rect = card.getBoundingClientRect();
-        const hidden = rect.width < 40 || rect.top < clippedTop(card);
+        const clip = clipOf(card);
+        const hidden = rect.width < 40 || rect.top < clip.top || rect.top > clip.bottom
+          || rect.left < clip.left - 1 || rect.right > clip.right + 1;
         let node = heaps.get(card);
         if (!node) {
           node = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           node.classList.add('ny-heap');
-          node.setAttribute('height', 15);
-          page.append(node);
+          node.setAttribute('height', HEAP_HEIGHT);
           heaps.set(card, node);
         }
+        if (!node.isConnected) page.append(node);
         seen.add(node);
         node.toggleAttribute('hidden', hidden);
         const bucket = `${Math.round(rect.width)}|${Math.round(level * 16)}`;
@@ -270,13 +284,14 @@
           node.setAttribute('width', rect.width);
           node.innerHTML = heap(rect.width, level, hash(key));
         }
-        node.style.transform = `translate(${(rect.left + scrollX).toFixed(1)}px,${(rect.top + scrollY - 15).toFixed(1)}px)`;
+        node.style.transform = `translate(${(rect.left + scrollX).toFixed(1)}px,${(rect.top + scrollY - HEAP_HEIGHT).toFixed(1)}px)`;
 
         const ready = card.classList.contains('ready');
         if (!known.has(key)) {
           known.add(key);
           if (ready) served.add(key);
         }
+        if (ready && calmMotion()) served.add(key);
         if (!ready) served.delete(key);
         if (!served.has(key)) {
           flutes.delete(card);
@@ -287,12 +302,12 @@
           flute = document.createElement('div');
           flute.className = 'ny-flute-at';
           flute.innerHTML = FLUTE;
-          page.append(flute);
           flutes.set(card, flute);
         }
+        if (!flute.isConnected) page.append(flute);
         seen.add(flute);
-        flute.toggleAttribute('hidden', hidden);
-        flute.style.transform = `translate(${(rect.right + scrollX - 40).toFixed(1)}px,${(rect.top + scrollY - 22).toFixed(1)}px)`;
+        flute.toggleAttribute('hidden', hidden || rect.top < clip.top + FLUTE_HEIGHT - HEAP_HEIGHT);
+        flute.style.transform = `translate(${(rect.right + scrollX - 40).toFixed(1)}px,${(rect.top + scrollY - FLUTE_HEIGHT).toFixed(1)}px)`;
       }
       for (const node of [...page.children]) if (!seen.has(node)) node.remove();
     }
@@ -469,7 +484,7 @@
   const EVENTS = [[fireworks, 5], [toast, 4], [poppers, 2]];
   let last = null;
   function ambient() {
-    if (!scene?.alive()) return;
+    if (document.hidden || !scene?.alive()) return;
     if (scene.fresh) {
       scene.fresh = false;
       writeYear(scene);
