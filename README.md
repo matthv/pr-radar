@@ -1564,6 +1564,7 @@ the time. Each theme is a folder in [`public/themes/`](public/themes/README.md).
 
 | Theme | Season | What it adds |
 |---|---|---|
+| `newyear` 🎆 | January 1–10 | Two clinking flutes by the title, stars and baubles hung under the header, a city skyline in the background with a clock tower on time and the new year on a rooftop, confetti on the cards' top edge that flies off when you hover them, a champagne bucket at the bottom left, a flute on each card ready to merge; the year written in sparks shortly after the page opens; now and then fireworks (one show in three ends on the year in sparks), party poppers, or the bottle popping its cork onto a card, first the one that became ready while the page was open, which gets its flute; click anywhere that isn't a link or a button and a firework goes off there |
 | `starwars` 🌌 | May 4–6 | A lightsaber by the title, a starfield, the Death Star in a corner, R2-D2 rolling in and out at the bottom left, a TIE fighter crossing now and then |
 | `startrek` 🖖 | September 8–10 | The Starfleet delta by the title, an LCARS bar under the header, a starfield, a nebula in a corner, a crew member beaming in and out at the bottom left, the Enterprise jumping to warp now and then |
 | `masseffect` 🌠 | November 6 to 7 (N7 Day) | The N7 mark by the title, the N7 stripe under the header, a starfield, a mass relay in a corner, an omni-tool lighting up at the bottom left, the Normandy crossing now and then |
@@ -1577,7 +1578,7 @@ the time. Each theme is a folder in [`public/themes/`](public/themes/README.md).
 - **The board's own colours never change.** Indigo, amber, green and red keep saying what
   they say (see [Reading the colours](#reading-the-colours)); a theme only adds to the
   header, the empty states and the background, and at most lays something along a card's top
-  edge, like Christmas's snow, never over what the card says.
+  edge, like Christmas's snow or New Year's confetti, never over what the card says.
 - **Turn it off** by picking **None**; pick **Auto** to get the seasons back.
 - **Nothing moves** when the system asks for reduced motion, and nothing takes a click.
 - **To try one**, add `?theme=<name>` to the page's address, whatever the date.
