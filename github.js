@@ -63,7 +63,8 @@ query($ids: [ID!]!) {
             status
             conclusion
             updatedAt
-            workflowRun { event url createdAt workflow { name } }
+            branch { name }
+            workflowRun { event url createdAt workflow { id name } }
             checkRuns(first: 1) { totalCount }
           }
         }
@@ -98,7 +99,7 @@ query($ids: [ID!]!) {
             author { user { login } }
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion branch { name } workflowRun { event createdAt workflow { id name } } } }
           }
         }
       }
@@ -733,23 +734,26 @@ const HEAD_FAILED = new Set([...FAILED_CONCLUSIONS, 'ACTION_REQUIRED']);
 // and #8984 read red while the run that replaced each cancelled one had passed. A cancelled
 // suite only counts when no newer suite of its workflow got further.
 const superseded = (suite, suites) => {
-  const name = suite.workflowRun?.workflow?.name;
-  if (!name) return false;
+  const workflow = suite.workflowRun?.workflow?.id;
+  if (!workflow) return false;
   return suites.some(other => other !== suite
-    && other.workflowRun?.workflow?.name === name
+    && other.workflowRun?.workflow?.id === workflow
     && other.conclusion !== 'CANCELLED'
     && (other.workflowRun.createdAt ?? '') >= (suite.workflowRun.createdAt ?? ''));
 };
 
 // A failed run stays attached to its commit once the same workflow has passed on it again:
 // forestadmin#10677 read red for the title lint of forestadmin#10679, whose head it shares.
-// Same event only, and strictly newer: two failures of the same second must not cancel out.
+// Same event and branch, or another PR's pass (or a tag's) would hide this one's failure; a
+// deleted branch reads null on all its runs. A skipped run proves nothing, and strictly newer
+// keeps two failures of the same second from cancelling out.
 const rerun = (suite, suites) => {
   const run = suite.workflowRun;
-  if (!run?.workflow?.name || !run.createdAt) return false;
-  return suites.some(other => other.workflowRun?.workflow?.name === run.workflow.name
+  if (!run?.workflow?.id || !run.createdAt) return false;
+  return suites.some(other => other.workflowRun?.workflow?.id === run.workflow.id
     && other.workflowRun.event === run.event
-    && other.conclusion !== 'CANCELLED'
+    && (other.branch?.name ?? null) === (suite.branch?.name ?? null)
+    && (other.status !== 'COMPLETED' || other.conclusion === 'SUCCESS' || FAILED_CONCLUSIONS.has(other.conclusion))
     && (other.workflowRun.createdAt ?? '') > run.createdAt);
 };
 
@@ -1546,7 +1550,7 @@ query($ids: [ID!]!) {
           commit {
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion branch { name } workflowRun { event createdAt workflow { id name } } } }
           }
         }
       }

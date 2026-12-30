@@ -473,7 +473,7 @@ suite failed, which is exactly what a flaky optional test looks like. agent-node
 wore red for a day that way, its release job run and published, because its "LLM
 Integration Tests" are allowed to fail. Any suite still short of `COMPLETED` means
 running; any suite concluded `FAILURE`, `TIMED_OUT` or `STARTUP_FAILURE` means failed,
-unless a newer run of the same workflow on the same event replaced it (forestadmin#10679).
+unless a newer run replaced it, by the same rule as on the head (forestadmin#10679).
 Suites with zero check runs — apps that only listen for pull-request events and never
 fired on this push — are not a signal either way, unless the suite is a GitHub Actions run
 not finished yet: a workflow just queued has no job for a minute or two, and taking it for
@@ -535,8 +535,11 @@ GitHub's `statusCheckRollup`, with three rules:
 - **A failed run that a newer one replaced is not a failure either.** It stays attached to
   the commit, and two PRs sharing a head share their suites: forestadmin#10677 wore "CI
   failing" for the title lint of forestadmin#10679, merged into its branch, though that
-  lint had passed since. Only a newer run of the same workflow, on the same event, replaces
-  a failure; a cancelled one does not. GitHub's own checks list reads the same way.
+  lint had passed since. Only a newer run of the same workflow, on the same event and
+  branch, replaces a failure, and only if it passed, failed or is still going: a cancelled
+  or skipped one does not. The branch keeps another PR's pass from hiding this one's
+  failure. GitHub forgets the name of a deleted branch, so two deleted branches sharing a
+  commit can't be told apart, nor can two manual runs of a workflow with different inputs.
 - **A gate is not a broken build.** forestadmin-server's `Validator gate` commit status
   fails until someone runs `/validator` and answers its findings. It gets its own pill,
   linking to what it waits on, and the CI is read without it: amber on a PR you review,
