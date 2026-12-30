@@ -1209,6 +1209,20 @@ test('the deploy itself failing is named, and linked', () => {
   assert.deepEqual(decorated.reasons.map(r => r.kind), ['merge-pipeline']);
 });
 
+// The real case: forestadmin#10679, its title lint failed then passed on the same commit.
+test('a failed run that a newer one of its workflow replaced does not fail the release', () => {
+  const lint = (conclusion, createdAt, branch = null) => suite('pull_request', 'Pull request name linter', conclusion, {
+    branch: branch && { name: branch },
+    workflowRun: { event: 'pull_request', url: 'https://github.com/o/r/actions/runs/1', createdAt, workflow: { id: 'lint', name: 'Pull request name linter' } },
+  });
+  const outcome = suites => decorateMine(baseShape(mergedWith(suites), ME)).pipelineOutcome;
+
+  assert.equal(outcome([lint('FAILURE', '2026-12-29T17:00:40Z'), lint('SUCCESS', '2026-12-30T08:23:46Z')]), 'done');
+  assert.equal(outcome([lint('SUCCESS', '2026-12-29T17:00:40Z'), lint('FAILURE', '2026-12-30T08:23:46Z')]), 'failed');
+  assert.equal(outcome([lint('FAILURE', '2026-12-29T17:00:40Z'), lint('ACTION_REQUIRED', '2026-12-30T08:23:46Z')]), 'failed');
+  assert.equal(outcome([lint('FAILURE', '2026-12-29T17:00:40Z', 'main'), lint('SUCCESS', '2026-12-30T08:23:46Z')]), 'failed');
+});
+
 test('a failed suite with no workflow run still counts, unnamed', () => {
   const decorated = decorateMine(baseShape(mergedWith([
     { status: 'COMPLETED', conclusion: 'FAILURE', checkRuns: { totalCount: 5 } },

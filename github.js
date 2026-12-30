@@ -63,7 +63,8 @@ query($ids: [ID!]!) {
             status
             conclusion
             updatedAt
-            workflowRun { event url workflow { name } }
+            branch { name }
+            workflowRun { event url createdAt workflow { id name } }
             checkRuns(first: 1) { totalCount }
           }
         }
@@ -98,7 +99,7 @@ query($ids: [ID!]!) {
             author { user { login } }
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion branch { name } workflowRun { event createdAt workflow { id name } } } }
           }
         }
       }
@@ -733,12 +734,27 @@ const HEAD_FAILED = new Set([...FAILED_CONCLUSIONS, 'ACTION_REQUIRED']);
 // and #8984 read red while the run that replaced each cancelled one had passed. A cancelled
 // suite only counts when no newer suite of its workflow got further.
 const superseded = (suite, suites) => {
-  const name = suite.workflowRun?.workflow?.name;
-  if (!name) return false;
+  const workflow = suite.workflowRun?.workflow?.id;
+  if (!workflow) return false;
   return suites.some(other => other !== suite
-    && other.workflowRun?.workflow?.name === name
+    && other.workflowRun?.workflow?.id === workflow
     && other.conclusion !== 'CANCELLED'
     && (other.workflowRun.createdAt ?? '') >= (suite.workflowRun.createdAt ?? ''));
+};
+
+// A failed run stays attached to its commit once the same workflow has passed on it again:
+// forestadmin#10677 read red for the title lint of forestadmin#10679, whose head it shares.
+// Same event and branch, or another PR's pass (or a tag's) would hide this one's failure; a
+// deleted branch reads null on all its runs. A skipped run proves nothing, and strictly newer
+// keeps two failures of the same second from cancelling out.
+const rerun = (suite, suites) => {
+  const run = suite.workflowRun;
+  if (!run?.workflow?.id || !run.createdAt) return false;
+  return suites.some(other => other.workflowRun?.workflow?.id === run.workflow.id
+    && other.workflowRun.event === run.event
+    && (other.branch?.name ?? null) === (suite.branch?.name ?? null)
+    && (other.status !== 'COMPLETED' || other.conclusion === 'SUCCESS' || FAILED_CONCLUSIONS.has(other.conclusion))
+    && (other.workflowRun.createdAt ?? '') > run.createdAt);
 };
 
 function headChecks(commit) {
@@ -758,7 +774,7 @@ function headChecks(commit) {
   const others = statuses.filter(status => status !== gateStatus).map(status => status.state);
   const suites = headSuites(commit);
   const failed = suite => suite.status === 'COMPLETED'
-    && (HEAD_FAILED.has(suite.conclusion) || (suite.conclusion === 'CANCELLED' && !superseded(suite, suites)));
+    && ((HEAD_FAILED.has(suite.conclusion) && !rerun(suite, suites)) || (suite.conclusion === 'CANCELLED' && !superseded(suite, suites)));
   let ciState = 'SUCCESS';
   if (!others.length && !suites.length) ciState = gate ? null : rollup;
   else if (others.some(state => state === 'FAILURE' || state === 'ERROR') || suites.some(failed)) ciState = 'FAILURE';
@@ -770,7 +786,7 @@ function pipelineSummary(mergeCommit) {
   const suites = activeSuites(mergeCommit);
   if (suites.length) {
     if (suites.some(s => s.status !== 'COMPLETED')) return { outcome: 'running', failure: null };
-    const failed = suites.find(s => FAILED_CONCLUSIONS.has(s.conclusion));
+    const failed = suites.find(s => FAILED_CONCLUSIONS.has(s.conclusion) && !rerun(s, suites));
     if (failed) {
       const run = failed.workflowRun;
       return {
@@ -1534,7 +1550,7 @@ query($ids: [ID!]!) {
           commit {
             statusCheckRollup { state }
             status { contexts { context state description targetUrl } }
-            checkSuites(last: 100) { totalCount nodes { status conclusion workflowRun { event createdAt workflow { name } } } }
+            checkSuites(last: 100) { totalCount nodes { status conclusion branch { name } workflowRun { event createdAt workflow { id name } } } }
           }
         }
       }
