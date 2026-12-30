@@ -63,7 +63,7 @@ query($ids: [ID!]!) {
             status
             conclusion
             updatedAt
-            workflowRun { event url workflow { name } }
+            workflowRun { event url createdAt workflow { name } }
             checkRuns(first: 1) { totalCount }
           }
         }
@@ -741,6 +741,18 @@ const superseded = (suite, suites) => {
     && (other.workflowRun.createdAt ?? '') >= (suite.workflowRun.createdAt ?? ''));
 };
 
+// A failed run stays attached to its commit once the same workflow has passed on it again:
+// forestadmin#10677 read red for the title lint of forestadmin#10679, whose head it shares.
+// Same event only, and strictly newer: two failures of the same second must not cancel out.
+const rerun = (suite, suites) => {
+  const run = suite.workflowRun;
+  if (!run?.workflow?.name || !run.createdAt) return false;
+  return suites.some(other => other.workflowRun?.workflow?.name === run.workflow.name
+    && other.workflowRun.event === run.event
+    && other.conclusion !== 'CANCELLED'
+    && (other.workflowRun.createdAt ?? '') > run.createdAt);
+};
+
 function headChecks(commit) {
   const rollup = commit?.statusCheckRollup?.state ?? null;
   const statuses = commit?.status?.contexts ?? [];
@@ -758,7 +770,7 @@ function headChecks(commit) {
   const others = statuses.filter(status => status !== gateStatus).map(status => status.state);
   const suites = headSuites(commit);
   const failed = suite => suite.status === 'COMPLETED'
-    && (HEAD_FAILED.has(suite.conclusion) || (suite.conclusion === 'CANCELLED' && !superseded(suite, suites)));
+    && ((HEAD_FAILED.has(suite.conclusion) && !rerun(suite, suites)) || (suite.conclusion === 'CANCELLED' && !superseded(suite, suites)));
   let ciState = 'SUCCESS';
   if (!others.length && !suites.length) ciState = gate ? null : rollup;
   else if (others.some(state => state === 'FAILURE' || state === 'ERROR') || suites.some(failed)) ciState = 'FAILURE';
@@ -770,7 +782,7 @@ function pipelineSummary(mergeCommit) {
   const suites = activeSuites(mergeCommit);
   if (suites.length) {
     if (suites.some(s => s.status !== 'COMPLETED')) return { outcome: 'running', failure: null };
-    const failed = suites.find(s => FAILED_CONCLUSIONS.has(s.conclusion));
+    const failed = suites.find(s => FAILED_CONCLUSIONS.has(s.conclusion) && !rerun(s, suites));
     if (failed) {
       const run = failed.workflowRun;
       return {

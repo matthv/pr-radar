@@ -472,7 +472,8 @@ does not — it flags the whole commit `FAILURE` because one check run inside a 
 suite failed, which is exactly what a flaky optional test looks like. agent-nodejs#1918
 wore red for a day that way, its release job run and published, because its "LLM
 Integration Tests" are allowed to fail. Any suite still short of `COMPLETED` means
-running; any suite concluded `FAILURE`, `TIMED_OUT` or `STARTUP_FAILURE` means failed.
+running; any suite concluded `FAILURE`, `TIMED_OUT` or `STARTUP_FAILURE` means failed,
+unless a newer run of the same workflow on the same event replaced it (forestadmin#10679).
 Suites with zero check runs — apps that only listen for pull-request events and never
 fired on this push — are not a signal either way, unless the suite is a GitHub Actions run
 not finished yet: a workflow just queued has no job for a minute or two, and taking it for
@@ -522,7 +523,7 @@ activity will wake it, so there it amounts to dismissing it.
 ## The head CI and its gate
 
 An open PR's **CI** pill is read off its head commit's check suites and statuses, not off
-GitHub's `statusCheckRollup`, for two reasons:
+GitHub's `statusCheckRollup`, with three rules:
 
 - **A cancelled run that a newer one replaced is not a failure.** The rollup fails on any
   cancelled suite, and a workflow with `cancel-in-progress` cancels its own previous run on
@@ -531,6 +532,11 @@ GitHub's `statusCheckRollup`, for two reasons:
   no newer suite of the same workflow got further. A suite concluded `FAILURE`,
   `TIMED_OUT`, `STARTUP_FAILURE` or `ACTION_REQUIRED` fails, a status in `FAILURE` or
   `ERROR` too.
+- **A failed run that a newer one replaced is not a failure either.** It stays attached to
+  the commit, and two PRs sharing a head share their suites: forestadmin#10677 wore "CI
+  failing" for the title lint of forestadmin#10679, merged into its branch, though that
+  lint had passed since. Only a newer run of the same workflow, on the same event, replaces
+  a failure; a cancelled one does not. GitHub's own checks list reads the same way.
 - **A gate is not a broken build.** forestadmin-server's `Validator gate` commit status
   fails until someone runs `/validator` and answers its findings. It gets its own pill,
   linking to what it waits on, and the CI is read without it: amber on a PR you review,
